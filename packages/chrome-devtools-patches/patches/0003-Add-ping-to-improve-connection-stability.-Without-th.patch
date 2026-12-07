@@ -1,0 +1,41 @@
+From d6566fcd0e63e5ba297ccb286e35732dde6f11db Mon Sep 17 00:00:00 2001
+From: Workers DevProd <workers-devprod@cloudflare.com>
+Date: Fri, 25 Oct 2024 15:04:17 +0100
+Subject: [PATCH 3/8] Add ping to improve connection stability. Without this,
+ we see frequent "Devtools disconnected" messages in the dash and Workers
+ Playground
+
+---
+ front_end/core/protocol_client/InspectorBackend.ts | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/front_end/core/protocol_client/InspectorBackend.ts b/front_end/core/protocol_client/InspectorBackend.ts
+index 8c7691a6e4..081ae4ee77 100644
+--- a/front_end/core/protocol_client/InspectorBackend.ts
++++ b/front_end/core/protocol_client/InspectorBackend.ts
+@@ -187,10 +187,14 @@ export class SessionRouter implements CDPConnectionObserver {
+   readonly #sessions = new Map<string, {
+     target: TargetBase,
+   }>();
++  #pingInterval: ReturnType<typeof setInterval>;
+ 
+   constructor(connection: CDPConnection) {
+     this.#connection = connection;
+     this.#connection.observe(this);
++    this.#pingInterval = setInterval(() => {
++      void this.#connection.send('Runtime.getIsolateId', undefined, undefined);
++    }, 10_000);
+   }
+ 
+   registerSession(target: TargetBase, sessionId: string): void {
+@@ -209,6 +213,7 @@ export class SessionRouter implements CDPConnectionObserver {
+   }
+ 
+   onDisconnect(reason: string): void {
++    clearInterval(this.#pingInterval);
+     const session = this.#sessions.get('');
+     if (session) {
+       session.target.dispose(reason);
+-- 
+2.50.1 (Apple Git-155)
+

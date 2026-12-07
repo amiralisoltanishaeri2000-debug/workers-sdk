@@ -1,0 +1,12 @@
+{
+	"root": true,
+	"extends": "@cloudflare/workers-tsconfig/tsconfig.json",
+	"include": ["**/*.ts", "**/*.js", "**/*.mts"],
+	"exclude": ["node_modules"],
+	"compilerOptions": {
+		"module": "preserve",
+		"allowJs": true,
+		"types": ["node"],
+		"resolveJsonModule": true
+	}
+}
